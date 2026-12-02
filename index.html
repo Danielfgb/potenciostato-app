@@ -125,9 +125,15 @@ label.cal input, label.cal select { font:inherit; padding:7px 9px; border:1px so
         <label class="fld"><span>E inicial (mV)</span><input id="cvEs" type="number" inputmode="decimal" value="-200" step="10"></label>
         <label class="fld"><span>Vértice 1 (mV)</span><input id="cvE1" type="number" inputmode="decimal" value="600" step="10"></label>
         <label class="fld"><span>Vértice 2 (mV)</span><input id="cvE2" type="number" inputmode="decimal" value="-200" step="10"></label>
-        <label class="fld"><span>Velocidad (mV/s)</span><input id="cvSr" type="number" inputmode="decimal" value="50" min="1" max="1000"></label>
+        <label class="fld"><span>Velocidad (mV/s)</span><input id="cvSr" type="number" inputmode="decimal" value="50" min="0.5" max="1000" step="any"></label>
+        <label class="fld"><span>Paso de E (mV)</span><input id="cvStep" type="number" inputmode="decimal" value="1" min="0.1" max="50" step="any"></label>
+        <label class="fld"><span>Equilibrio (s)</span><input id="cvEq" type="number" inputmode="decimal" value="1" min="0" max="120" step="any"></label>
         <label class="fld"><span>Ciclos</span><input id="cvN" type="number" inputmode="numeric" value="2" min="1" max="20"></label>
       </div>
+      <div class="row" data-for="cv" hidden style="margin-top:8px">
+        <button id="btnPalm" class="btn sm" type="button">Cargar perfil PalmSens (−0,8 a +0,8 V, 50 mV/s, paso 5 mV, 3 ciclos)</button>
+      </div>
+      <p class="hint" data-for="cv" hidden>La velocidad va en mV/s y los potenciales en mV: 0,05 V/s = 50 mV/s y −0,8 V = −800 mV. Con paso de E de 5 mV a 50 mV/s se miden 10 puntos por segundo, como en el PalmSens.</p>
       <div class="grid" data-for="ocp" hidden>
         <label class="fld"><span>Duración (s)</span><input id="ocpDur" type="number" inputmode="decimal" value="10" min="1" max="3600"></label>
         <label class="fld"><span>Muestras/s</span><input id="ocpSps" type="number" inputmode="decimal" value="10" min="1" max="100"></label>
@@ -216,10 +222,10 @@ label.cal input, label.cal select { font:inherit; padding:7px 9px; border:1px so
     <button data-page="aj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
   </nav>
 </div>
-<script src="app.js?v=2026-11-09-d"></script>
+<script src="app.js?v=2026-12-02-a"></script>
 <script>
   // Si el navegador guardó un app.js viejo con este index.html, los botones no responden: se avisa en pantalla.
-  if (typeof APP_VERSION === 'undefined' || APP_VERSION !== '2026-11-09-d') {
+  if (typeof APP_VERSION === 'undefined' || APP_VERSION !== '2026-12-02-a') {
     var d = document.createElement('div');
     d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#3a1010;color:#fff;border:1px solid #ff6b6b;border-radius:10px;padding:12px;font:14px system-ui';
     d.innerHTML = 'Tu navegador guardó una versión vieja de la app y no responde bien. <a style="color:#3ddc97" href="?v=' + Date.now() + '">Pulsa aquí para recargarla</a>.';

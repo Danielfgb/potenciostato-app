@@ -23,7 +23,7 @@ const FS_V = 1.4;
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
-const APP_VERSION = '2026-11-09-d';
+const APP_VERSION = '2026-12-02-a';
 
 function withTimeout(p, ms, what) {
   return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`Sin respuesta al ${what} (${ms / 1000} s)`)), ms))]);
@@ -163,20 +163,21 @@ class SimLink {
 
   _startCV(o) {
     const sr = o.sr ?? 50, es = o.es ?? -200, e1 = o.e1 ?? 600, e2 = o.e2 ?? -200, n = o.n ?? 1;
-    const sps = Math.min(Math.max(sr, 20), 330), dE = sr / sps;
+    const stepE = o.step ?? 0, eq = Math.max(0, Math.min(o.eq ?? 1, 120));
+    const sps = stepE > 0 ? Math.min(Math.max(sr / stepE, 1), 330) : Math.min(Math.max(sr, 20), 330), dE = sr / sps;
     const wp = [es, e1, e2]; for (let c = 1; c < n; c++) wp.push(e1, e2);
     let total = 1; for (let k = 0; k + 1 < wp.length; k++) total += Math.ceil(Math.abs(wp[k + 1] - wp[k]) / dE - 1e-4);
     const rng = o.rng === 'auto' ? 1 : (o.rng ?? 1);
     if (!this._begin('cv', sps, total, rng)) return;
     this.wp = wp; this.seg = 0; this.eCur = es; this.dE = dE; this.first = true; this.E = es; this.prevE = es;
     this.eStep = es - 120;
-    this.tOff = 1.0;
+    this.tOff = eq;
     this.df = null;
     if (this.cfg.redox) {
       this._diffInit(sps, total);
-      for (let k = 0, m = Math.round(1.0 * sps); k < m; k++) this._diffStep(es);   // 1 s de preelectrólisis en E inicial
+      for (let k = 0, m = Math.max(1, Math.round(eq * sps)); k < m; k++) this._diffStep(es);   // preelectrólisis en E inicial durante el equilibrio
     }
-    this.settleTimer = setTimeout(() => { this.settleTimer = null; this._loop(); }, 1000);
+    this.settleTimer = setTimeout(() => { this.settleTimer = null; this._loop(); }, eq * 1000);
   }
 
   // Par redox reversible/cuasi-reversible (ferri/ferrocianuro 5 mM) con difusión lineal semi-infinita:
@@ -592,7 +593,7 @@ function parSummary() {
   const rg = S.rngSel === 'auto' ? 'Auto' : RANGES[parseInt(S.rngSel, 10)].short;
   let s;
   if (S.mode === 'ca') s = `E ${g('caE')} mV · ${g('caDur')} s · ${g('caSps')}/s · ${rg}`;
-  else if (S.mode === 'cv') s = `${g('cvEs')} → ${g('cvE1')} → ${g('cvE2')} mV · ${g('cvSr')} mV/s · ${g('cvN')} ciclos · ${rg}`;
+  else if (S.mode === 'cv') s = `${g('cvEs')} → ${g('cvE1')} → ${g('cvE2')} mV · ${g('cvSr')} mV/s · paso ${g('cvStep')} mV · ${g('cvN')} ciclos · ${rg}`;
   else s = `${g('ocpDur')} s · ${g('ocpSps')}/s`;
   $('#parSum').textContent = s;
 }
@@ -612,7 +613,7 @@ const rngCmd = () => (S.rngSel === 'auto' ? 'auto' : parseInt(S.rngSel, 10));
 
 function buildCommand() {
   if (S.mode === 'ca') return { c: 'ca', e: num('caE'), dur: num('caDur'), sps: num('caSps'), rng: rngCmd(), settle: num('caSettle') };
-  if (S.mode === 'cv') return { c: 'cv', es: num('cvEs'), e1: num('cvE1'), e2: num('cvE2'), sr: num('cvSr'), n: num('cvN'), rng: rngCmd() === 'auto' ? 0 : rngCmd() };
+  if (S.mode === 'cv') return { c: 'cv', es: num('cvEs'), e1: num('cvE1'), e2: num('cvE2'), sr: num('cvSr'), n: num('cvN'), step: num('cvStep') || 0, eq: Number.isFinite(num('cvEq')) ? num('cvEq') : 1, rng: rngCmd() === 'auto' ? 0 : rngCmd() };
   return { c: 'ocp', dur: num('ocpDur'), sps: num('ocpSps') };
 }
 
@@ -689,6 +690,11 @@ function wire() {
   $('#btnGo').onclick = () => { if (S.running) send({ c: 'stop' }); else { const c = buildCommand(); S.pending = c; send(c); } };
   $('#btnSimCfg').onclick = () => send({ c: 'sim', glu: num('simGlu'), redox: $('#simRedox').value === '1' ? 1 : 0 });
   $('#btnClear').onclick = () => { if (S.running) return; S.run = { mode: S.mode, sps: S.run.sps, rng: S.run.rng, n: 0, t: [], e: [], i: [], meta: null }; refreshPlot(); refreshStats(); updateButtons(); };
+  $('#btnPalm').onclick = () => {   // perfil del PalmSens: E begin = vertice 1 = -0,8 V, vertice 2 = +0,8 V, 0,05 V/s, E step 5 mV, 8 s, 3 ciclos
+    const v = { cvEs: -800, cvE1: 800, cvE2: -800, cvSr: 50, cvStep: 5, cvEq: 8, cvN: 3 };
+    Object.keys(v).forEach((id) => { $('#' + id).value = v[id]; });
+    S.rngSel = '0'; refreshRange(); parSummary();
+  };
   $('#btnCsv').onclick = () => { if (S.run.i.length) downloadCsv(S.run); };
   $('#btnCsv2').onclick = () => { if (S.run.i.length) downloadCsv(S.run); };
   ['calSlope', 'calInt'].forEach((id) => {
